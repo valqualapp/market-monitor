@@ -2,9 +2,11 @@ name: Actualizar Market Monitor
 
 on:
   schedule:
-    # Cada sábado a las 08:00 UTC (10:00 en Madrid en verano, 09:00 en invierno),
+    # Cada sábado a las 08:17 UTC (09:17 en Madrid en invierno, 10:17 en verano), con dos reservas.
     # con el cierre del viernes ya publicado.
-    - cron: "0 8 * * 6"
+    - cron: "17 8 * * 6"    # sábado 08:17 UTC (a las 08:00 en punto GitHub a veces se la salta)
+    - cron: "17 14 * * 6"   # reserva: sábado 14:17 UTC
+    - cron: "17 8 * * 0"    # reserva: domingo 08:17 UTC
   workflow_dispatch:      # permite lanzarlo a mano desde la pestaña Actions
     inputs:
       email:
