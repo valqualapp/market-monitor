@@ -55,6 +55,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_EEUU = ROOT / "data" / "market.json"
 DATA_EUROPA = ROOT / "data" / "europe.json"
+# Formato corto (desde el 28 nov 2026): enlace al Monitor + recordatorio del Campus.
+# Es el mismo HTML que la plantilla #22 de Brevo. Si se borra este archivo, vuelve el email largo.
+PLANTILLA_SIMPLE = ROOT / "scripts" / "email-simple.html"
+CAMPUS = "https://campus.valqual.app/"
 SALIDA = ROOT / "salida"
 
 API = "https://api.brevo.com/v3"
@@ -448,6 +452,8 @@ def vista_previa(html_brevo: str) -> str:
 def enlaces(c: dict) -> dict[str, str]:
     """Enlaces del email que se comprueban antes de enviar (sin UTM)."""
     e = {"monitor": c["monitor"], "gratis": WEB + "gratis"}
+    if PLANTILLA_SIMPLE.exists():
+        e = {"monitor": c["monitor"], "campus": CAMPUS}
     if c["europa"]:
         e["europa"] = c["monitor"] + "europa.html"
     return e
@@ -669,6 +675,9 @@ def preparar(comprobar: bool) -> tuple[dict, str]:
         raise ErrorEnvio("No se encuentra data/market.json o no tiene lecturas.")
     c = contexto(us, cargar(DATA_EUROPA))
     c["pieza"] = elegir_pieza(c["eeuu"], c["europa"], c["semana"], comprobar)
+    if PLANTILLA_SIMPLE.exists():
+        c["preheader"] = "Ya está la lectura del sábado"
+        return c, PLANTILLA_SIMPLE.read_text(encoding="utf-8")
     return c, construir_html(c)
 
 
