@@ -37,6 +37,8 @@ OUT = ROOT / "data" / "market.json"
 SERIES = {
     "SP500":        {"name": "S&P 500",                          "freq": "D", "unit": "pts", "digits": 0, "source": "S&P Dow Jones Indices LLC vía FRED"},
     "VIXCLS":       {"name": "VIX · volatilidad implícita",      "freq": "D", "unit": "",    "digits": 1, "source": "Cboe vía FRED"},
+    "DFEDTARU":     {"name": "Tipo oficial de la Fed",           "freq": "D", "unit": "%",   "digits": 2, "source": "Board of Governors of the Federal Reserve System vía FRED"},
+    "DFEDTARL":     {"name": "Tipo oficial de la Fed (límite inferior)", "freq": "D", "unit": "%", "digits": 2, "source": "Board of Governors of the Federal Reserve System vía FRED"},
     "DGS10":        {"name": "Bono del Tesoro EE. UU. 10 años",  "freq": "D", "unit": "%",   "digits": 2, "source": "U.S. Treasury vía FRED"},
     "T10Y2Y":       {"name": "Curva de tipos 10 años – 2 años",  "freq": "D", "unit": "pp",  "digits": 2, "source": "U.S. Treasury vía FRED"},
     "NFCI":         {"name": "Condiciones financieras (NFCI)",   "freq": "W", "unit": "",    "digits": 2, "source": "Federal Reserve Bank of Chicago vía FRED"},
@@ -123,7 +125,7 @@ def demo_series(series_id: str, start: date, today: date) -> list[tuple[date, fl
         d += timedelta(days=1)
     if freq == "M":
         pts = pts[:-1]  # el último mes aún no publicado
-    base = {"SP500": 4200, "VIXCLS": 16, "DGS10": 4.1, "T10Y2Y": 0.3, "NFCI": -0.45,
+    base = {"SP500": 4200, "VIXCLS": 16, "DFEDTARU": 4.0, "DFEDTARL": 3.75, "DGS10": 4.1, "T10Y2Y": 0.3, "NFCI": -0.45,
             "UNRATE": 3.8, "SAHMREALTIME": 0.2, "ICSA": 225000, "CPIAUCSL": 300, "DCOILWTICO": 75}[series_id]
     out, v = [], base
     for i, p in enumerate(pts):
@@ -133,6 +135,8 @@ def demo_series(series_id: str, start: date, today: date) -> list[tuple[date, fl
             v *= 1 + rnd.gauss(0.0024, 0.001)
         elif series_id == "ICSA":
             v = max(180000, v + rnd.gauss(0, 7000))
+        elif series_id in ("DFEDTARU", "DFEDTARL"):
+            pass  # el tipo oficial solo cambia en las reuniones de la Fed
         elif series_id == "VIXCLS":
             v = max(10, v + rnd.gauss(0, 0.9) - 0.05 * (v - 16))
         else:
@@ -232,6 +236,15 @@ def readings(d):
     else:
         out["vix"] = ("estrés", f"El VIX ({fmt_es(vix)}) está en niveles de estrés elevado.")
 
+    fed = d["indicators"]["DFEDTARU"]
+    rango = f"{fmt_es(d['fed_range_low'], 2)}–{fmt_es(fed['last'], 2)} %"
+    fed3 = d.get("fed_change_3m") or 0
+    if fed3 < 0:
+        fed_txt = f"La Fed ha bajado el tipo oficial {fmt_es(abs(fed3), 2)} pp en los últimos tres meses, hasta el {rango}"
+    elif fed3 > 0:
+        fed_txt = f"La Fed ha subido el tipo oficial {fmt_es(fed3, 2)} pp en los últimos tres meses, hasta el {rango}"
+    else:
+        fed_txt = f"La Fed mantiene el tipo oficial en el {rango}"
     curve = d["indicators"]["T10Y2Y"]["last"]
     nfci = d["indicators"]["NFCI"]["last"]
     curve_txt = ("la curva de tipos está invertida (el bono a 2 años rinde más que el de 10)" if curve < 0
@@ -239,7 +252,7 @@ def readings(d):
     nfci_txt = ("las condiciones financieras son más holgadas que la media histórica" if nfci < 0
                 else "las condiciones financieras son más restrictivas que la media histórica")
     out["financial"] = ("holgadas" if nfci < 0 else "restrictivas",
-                        f"El bono a 10 años rinde un {fmt_es(d['indicators']['DGS10']['last'], 2)} %, {curve_txt} y {nfci_txt}.")
+                        f"{fed_txt}. El bono a 10 años rinde un {fmt_es(d['indicators']['DGS10']['last'], 2)} %, {curve_txt} y {nfci_txt}.")
 
     sahm = d["indicators"]["SAHMREALTIME"]["last"]
     un = d["indicators"]["UNRATE"]
@@ -331,6 +344,9 @@ def main(demo: bool = False):
     ind = {}
     for sid in ["VIXCLS", "DGS10", "T10Y2Y", "DCOILWTICO"]:
         ind[sid] = indicator_block(sid, raw[sid], two_years, step=1)
+    ind["DFEDTARU"] = indicator_block("DFEDTARU", raw["DFEDTARU"], five_years)
+    fed_rows = raw["DFEDTARU"]
+    fed_3m = value_on_or_before(fed_rows, fed_rows[-1][0] - timedelta(days=91))
     for sid in ["NFCI", "ICSA"]:
         ind[sid] = indicator_block(sid, raw[sid], two_years)
     for sid in ["UNRATE", "SAHMREALTIME"]:
@@ -366,6 +382,8 @@ def main(demo: bool = False):
         "indicators": ind,
         "cpi_yoy": cpi_yoy,
         "icsa_4w_avg": r(icsa_4w, 0),
+        "fed_range_low": r(raw["DFEDTARL"][-1][1], 2),
+        "fed_change_3m": r(fed_rows[-1][1] - fed_3m[1], 2) if fed_3m else 0,
     }
     tn = tones(data)
     data["readings"] = {k: {"label": v[0], "text": v[1], "tone": tn.get(k, "")} for k, v in readings(data).items()}
