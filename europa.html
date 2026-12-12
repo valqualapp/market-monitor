@@ -64,6 +64,11 @@ h2{font-size:24px;letter-spacing:-.02em;margin:0}
 .spark{height:70px;margin-top:10px;position:relative}
 .ind .src{font-size:11px;margin-top:8px;display:block;color:var(--muted)}
 .ind .src a{color:var(--gold)}
+.tipo{display:inline-block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:2px 8px;margin:0 6px;vertical-align:2px;white-space:nowrap}
+.tipo.adel{border-color:#3d5f8a;color:#9cc3f0}.tipo.coin{border-color:#5a5f6a;color:var(--soft)}.tipo.retr{border-color:var(--gold2);color:var(--gold)}
+.how{font-size:12.5px;line-height:1.5;color:var(--soft);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:10px 0 0}
+.how b{color:var(--text)}
+.tipos{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.9}
 .table-scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -92,7 +97,7 @@ footer{border-top:1px solid var(--line);margin-top:46px;padding:26px 0 40px;font
 footer p{margin:0 0 10px;max-width:900px}
 .error{background:#241c12;border:1px solid #6b5230;color:#ecd8b0;border-radius:10px;padding:16px;margin-top:20px;display:none}
 @media(max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr}.srow{grid-template-columns:1fr;gap:4px}}
-@media(max-width:640px){.wrap{padding:0 16px}.g2,.g4{grid-template-columns:1fr 1fr}.g2.stack{grid-template-columns:1fr}.main-chart{height:300px}.tv{height:340px}.kpi .value{font-size:21px}.hero{padding-top:30px}nav{display:none}}
+@media(max-width:640px){.wrap{padding:0 16px}.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}.main-chart{height:300px}.tv{height:340px}.kpi .value{font-size:21px}.hero{padding-top:30px}nav{display:none}}
 .region{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:18px}
 .region a{padding:7px 16px;border-radius:9px;font-size:13px;font-weight:600;color:var(--soft)}
 .region a:hover{text-decoration:none;color:var(--text)}
@@ -135,6 +140,7 @@ a.pill-sub:hover{text-decoration:none;color:var(--text)}
     <div class="block-head"><span class="num">00</span><h2>Resumen de la semana</h2></div>
     <p class="lead">Lectura automática basada en reglas fijas y transparentes. Describe el contexto; no es una señal de compra o venta.</p>
     <div class="key"><span><i style="background:#6cc3a0"></i>Favorable o normal</span><span><i style="background:#f0a04b"></i>A vigilar</span><span><i style="background:#e07a6b"></i>Preocupante</span></div>
+    <p class="tipos">Cada dato lleva una etiqueta según cuándo suele moverse respecto a la economía: <span class="tipo adel">Adelantado</span> se mueve antes y avisa · <span class="tipo coin">Coincidente</span> se mueve a la vez · <span class="tipo retr">Retrasado</span> confirma después.</p>
     <div class="card summary" id="summary"></div>
   </section>
 
@@ -144,6 +150,7 @@ a.pill-sub:hover{text-decoration:none;color:var(--text)}
     <p class="lead">El <b>Euro Stoxx 50</b> reúne a las 50 mayores empresas de la zona euro. Lo seguimos a través del <b>iShares Core EURO STOXX 50</b>, un ETF (fondo cotizado) que replica el índice y cotiza en euros en la bolsa alemana (Xetra). La línea de la <b>media móvil de 200 sesiones (SMA 200D)</b> es el precio medio de los últimos ~10 meses: que el precio esté por encima o por debajo de ella es una referencia clásica de la tendencia de fondo.</p>
     <div class="card"><div class="tv" id="tvStoxx"></div></div>
     <p class="note">Gráfico de TradingView, puede mostrarse con retraso. La línea fina es la media de 200 sesiones («MA 200»). Si cambias el periodo a varios años, el gráfico pasa a velas semanales y la media deja de ser de 200 sesiones diarias.</p>
+    <p class="how"><b>Cómo leerlo:</b> <span class="tipo adel">Adelantado</span> el precio por encima de su media y con la media subiendo indica una tendencia de fondo positiva; por debajo y con la media bajando, bajista, como en 2008, 2011, 2020 o 2022. Las situaciones mixtas son de transición: conviene ver si se confirman en las semanas siguientes. La bolsa suele moverse antes que la economía, aunque también da falsas alarmas.</p>
   </section>
 
   <!-- 2 CONDICIONES FINANCIERAS -->
@@ -211,6 +218,19 @@ function dateFmt(iso,freq){const [y,m,d]=iso.split('-').map(Number);return freq=
 function chg(v,d,suffix){if(v==null)return '<span class="chg flat">—</span>';v=Number(Number(v).toFixed(d));const c=v>0?'up':v<0?'down':'flat';const a=v>0?'▲':v<0?'▼':'■';return `<span class="chg ${c}">${a} ${num(Math.abs(v),d)}${suffix||''}</span>`;}
 function compareLabel(freq){return freq==='D'?'vs. hace 1 semana':freq==='W'?'vs. semana anterior':'vs. mes anterior';}
 
+const TIPO={DFR:'adel',Y10:'adel',CURVE:'adel',CISS:'coin',BRENT:'coin',UNEMP:'retr',HICP:'retr'};
+const HOW={
+  DFR:'las subidas encarecen el crédito y enfrían la economía; las bajadas la estimulan. El efecto tarda entre 12 y 18 meses en notarse, así que importa más la dirección de los últimos meses que el nivel. Varias bajadas seguidas suelen responder a una economía que se debilita.',
+  Y10:'si sube con rapidez (más de 0,5 pp en pocos meses), encarece hipotecas y préstamos a empresas y suele pesar sobre la bolsa. Una caída fuerte suele indicar que el mercado espera una economía más débil o bajadas de tipos del BCE.',
+  CURVE:'por encima de 0,5 pp es lo normal; cerca de cero, a vigilar. Una curva invertida (negativa) ha precedido a varias recesiones, aunque en la zona euro la señal ha sido menos fiable que en EE. UU. El momento de más riesgo suele llegar cuando vuelve a positivo tras una inversión larga.',
+  CISS:'por debajo de 0,15, calma; entre 0,15 y 0,30, tensión a vigilar; por encima de 0,30, estrés como en 2008, 2011-2012 o 2020, que suele coincidir con fuertes caídas de la bolsa y crédito más caro.',
+  UNEMP:'el desempleo reacciona tarde. Una subida de medio punto respecto a hace 12 meses ha acompañado a las recesiones de la zona euro; si baja o se mantiene, el ciclo sigue en expansión.',
+  HICP:'cerca del 2 %, en el objetivo del BCE. Si se mantiene por encima del 3 %, el BCE tiende a mantener o subir tipos, lo que pesa sobre la economía y las valoraciones. Si baja hacia el 2 %, le deja margen para bajarlos.',
+  BRENT:'las subidas fuertes y rápidas (un 30-50 % en un año) encarecen la energía y el transporte y han acompañado a varias recesiones; Europa es especialmente sensible porque importa casi todo su petróleo. Las caídas bruscas suelen reflejar menos demanda.'
+};
+const TIPOS={adel:'Adelantado',coin:'Coincidente',retr:'Retrasado'};
+function tipoTag(id){const t=TIPO[id];return t?`<span class="tipo ${t}">${TIPOS[t]}</span>`:'';}
+function howBox(id){return HOW[id]?`<p class="how"><b>Cómo leerlo:</b> ${HOW[id]}</p>`:'';}
 const WHAT={
   DFR:'Tipo que el BCE paga a los bancos por sus depósitos: la principal referencia de la política monetaria en la zona euro.',
   Y10:'Rentabilidad a 10 años de la deuda pública de la zona euro con máxima calificación (AAA), calculada por el BCE: referencia del coste del dinero a largo plazo.',
@@ -229,10 +249,11 @@ function spark(canvas,hist){
 
 function indCard(o,opts={}){
   const el=document.createElement('div');el.className='card ind';
-  el.innerHTML=`<h3>${opts.title||o.name}</h3><p class="what">${WHAT[o.id]||''}</p>
+  el.innerHTML=`<h3>${opts.title||o.name}${tipoTag(o.id)}</h3><p class="what">${WHAT[o.id]||''}</p>
     <div class="row"><span class="value">${unitFmt(o.last,o.unit,o.digits)}</span>${chg(o.change,o.digits,o.unit==='%'||o.unit==='pp'?' pp':'')}</div>
     <div class="meta">Dato de ${dateFmt(o.last_date,o.freq)} · ${compareLabel(o.freq)}</div>
     <div class="spark"><canvas></canvas></div>
+    ${howBox(o.id)}
     <span class="src">${o.source} · <a href="${o.url}" target="_blank" rel="noopener">ver serie ↗</a></span>`;
   setTimeout(()=>spark(el.querySelector('canvas'),o.history),0);
   return el;
