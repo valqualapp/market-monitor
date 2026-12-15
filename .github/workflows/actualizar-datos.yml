@@ -44,6 +44,10 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python scripts/update_europe.py
 
+      - name: Descargar datos de Asia y LatAm (BIS) y regenerar asia.json y latam.json
+        continue-on-error: true
+        run: python scripts/update_regions.py
+
       - name: Guardar cambios en el repositorio
         run: |
           git config user.name  "valqual-bot"

@@ -1,8 +1,8 @@
-name: Probar fuentes Asia y LatAm (temporal)
+name: Probar Asia y LatAm (temporal)
 on:
   push:
     branches: [asia-latam]
-    paths: ["scripts/probar_fuentes.py", ".github/workflows/probar-fuentes.yml"]
+    paths: ["scripts/update_regions.py", ".github/workflows/probar-fuentes.yml"]
 jobs:
   probar:
     runs-on: ubuntu-latest
@@ -10,5 +10,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - env: {FRED_API_KEY: "${{ secrets.FRED_API_KEY }}"}
-        run: python scripts/probar_fuentes.py
+      - run: python scripts/update_regions.py && python -c "import json;[print(c['code'],'|',c['text']) for f in ('asia','latam') for c in json.load(open(f'data/{f}.json'))['countries']]"
+      - uses: actions/upload-artifact@v4
+        with: {name: datos-asia-latam, path: "data/*.json"}
