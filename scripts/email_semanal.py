@@ -66,7 +66,7 @@ UA = "ValQual-MarketMonitor/1.0 (+https://valqual.app)"
 REMITENTE = {"name": "ValQual", "email": "info@valqual.app"}
 RESPONDER_A = "info@valqual.app"
 WEB = "https://valqual.app/"
-MONITOR_POR_DEFECTO = "https://valqualapp.github.io/market-monitor/"
+MONITOR_POR_DEFECTO = "https://valqual.app/market-monitor/"
 UTM = {"utm_source": "brevo", "utm_medium": "email", "utm_campaign": "monitor_semanal"}
 
 ASUNTO = "El mercado esta semana, sin ruido · {fecha}"
